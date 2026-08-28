@@ -1,0 +1,905 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>PROJECT PEGASUS — v2.0 Battle Management Concept</title>
+<style>
+  :root{
+    --base:#0A0F14; --panel:#10161D; --panel2:#0D1319; --line:#1F2A33;
+    --text:#C7D3DB; --dim:#5E707D; --red:#FF4C4C; --cyan:#35C4E8;
+    --amber:#FFB020; --green:#3DDC84; --violet:#B08CFF;
+    --mono: ui-monospace,'Cascadia Mono','JetBrains Mono',Consolas,'Courier New',monospace;
+  }
+  *{box-sizing:border-box; margin:0; padding:0;}
+  html,body{background:var(--base); color:var(--text); font-family:var(--mono); font-size:13px;}
+  body{padding:10px; min-height:100vh;}
+
+  .banner{
+    text-align:center; background:repeating-linear-gradient(45deg,#241a00 0 12px,#1a1300 12px 24px);
+    border:1px solid var(--amber); color:var(--amber); letter-spacing:.18em;
+    padding:5px 8px; font-size:11px; margin-bottom:10px; text-transform:uppercase;
+  }
+
+  header.top{
+    display:flex; flex-wrap:wrap; gap:10px; align-items:stretch;
+    background:var(--panel); border:1px solid var(--line); padding:10px 12px; margin-bottom:10px;
+  }
+  .brand{display:flex; flex-direction:column; justify-content:center; min-width:230px;}
+  .brand h1{font-size:19px; letter-spacing:.28em; color:#EAF2F7; font-weight:700;}
+  .brand h1 .v{color:var(--cyan); font-size:12px; letter-spacing:.1em; vertical-align:super;}
+  .brand .sub{color:var(--dim); font-size:10px; letter-spacing:.14em; text-transform:uppercase; margin-top:3px;}
+  .top .spacer{flex:1;}
+  .clockbox{display:flex; flex-direction:column; justify-content:center; align-items:flex-end; min-width:130px;}
+  #clock{font-size:17px; color:#EAF2F7; letter-spacing:.1em;}
+  .clockbox .lbl{color:var(--dim); font-size:10px; letter-spacing:.14em;}
+
+  .statuscell{border:1px solid var(--line); background:var(--panel2); padding:6px 10px; display:flex; flex-direction:column; justify-content:center; min-width:110px;}
+  .statuscell .k{color:var(--dim); font-size:9px; letter-spacing:.16em; text-transform:uppercase;}
+  .statuscell .val{font-size:13px; letter-spacing:.06em; margin-top:2px;}
+  .val.ok{color:var(--green);} .val.warn{color:var(--amber);} .val.bad{color:var(--red);} .val.info{color:var(--cyan);}
+
+  .controls{display:flex; flex-wrap:wrap; gap:10px; margin-bottom:10px; align-items:stretch;}
+  .ctlgroup{background:var(--panel); border:1px solid var(--line); padding:8px 10px; display:flex; gap:6px; align-items:center; flex-wrap:wrap;}
+  .ctlgroup .k{color:var(--dim); font-size:9px; letter-spacing:.16em; text-transform:uppercase; margin-right:4px; width:100%;}
+  .ctlgroup.inline .k{width:auto;}
+  button, select{
+    font-family:var(--mono); font-size:11px; letter-spacing:.08em; text-transform:uppercase;
+    background:#141C24; color:var(--text); border:1px solid var(--line); padding:6px 10px; cursor:pointer;
+  }
+  button:hover{border-color:var(--cyan); color:#EAF2F7;}
+  button:focus-visible, select:focus-visible{outline:2px solid var(--cyan); outline-offset:1px;}
+  button.posture.active{border-color:var(--cyan); color:var(--cyan); background:#0E2430;}
+  button.hold{border-color:var(--amber); color:var(--amber);}
+  button.hold.active{background:#3A2600; color:#FFD888; border-color:var(--amber); animation:holdpulse 1.2s infinite;}
+  @keyframes holdpulse{50%{box-shadow:0 0 0 3px rgba(255,176,32,.25);}}
+  button.inject{border-color:#5A3A3A; color:#E39A9A;}
+  button.inject:hover{border-color:var(--red); color:var(--red);}
+  button.go{border-color:var(--green); color:var(--green);}
+  button.export{border-color:var(--violet); color:var(--violet);}
+
+  main.grid{
+    display:grid; gap:10px;
+    grid-template-columns: minmax(420px,1.25fr) minmax(330px,1fr);
+    grid-template-areas: "scope queue" "bottom bottom";
+  }
+  @media (max-width: 940px){
+    main.grid{grid-template-columns:1fr; grid-template-areas:"scope" "queue" "bottom";}
+  }
+
+  .panelbox{background:var(--panel); border:1px solid var(--line); display:flex; flex-direction:column; min-height:0;}
+  .panelbox > .ph{
+    display:flex; justify-content:space-between; align-items:center;
+    padding:7px 10px; border-bottom:1px solid var(--line);
+    color:#9FB2BE; font-size:10px; letter-spacing:.2em; text-transform:uppercase;
+  }
+  .ph .tag{color:var(--dim); letter-spacing:.08em;}
+
+  #scopeWrap{grid-area:scope;}
+  #scopeCanvasBox{position:relative; padding:8px;}
+  #scope{width:100%; display:block; background:
+    radial-gradient(circle at 50% 50%, #0C141B 0%, #0A0F14 70%);
+    border:1px solid var(--line);
+  }
+  #scopeLegend{display:flex; flex-wrap:wrap; gap:10px; padding:6px 10px 10px; font-size:10px; color:var(--dim); letter-spacing:.06em;}
+  #scopeLegend span b{font-weight:400;}
+  .lg-bm{color:var(--red);} .lg-hgv{color:#FF8A5C;} .lg-cm{color:#FFC46B;} .lg-uas{color:#E0E084;} .lg-dec{color:var(--violet);} .lg-int{color:var(--cyan);} .lg-ast{color:var(--green);}
+
+  #queueWrap{grid-area:queue; max-height:640px;}
+  #queueList{overflow-y:auto; padding:8px; display:flex; flex-direction:column; gap:8px; flex:1;}
+  .eng{
+    border:1px solid var(--line); background:var(--panel2); padding:8px 10px;
+    display:flex; flex-direction:column; gap:6px; position:relative;
+  }
+  .eng.pending{border-left:3px solid var(--amber);}
+  .eng.authorized{border-left:3px solid var(--cyan);}
+  .eng.flight{border-left:3px solid var(--cyan);}
+  .eng.kill{border-left:3px solid var(--green); opacity:.85;}
+  .eng.miss{border-left:3px solid var(--red);}
+  .eng.vetoed,.eng.expired,.eng.held{border-left:3px solid var(--dim); opacity:.7;}
+  .eng .row1{display:flex; justify-content:space-between; align-items:baseline; gap:8px;}
+  .eng .tid{color:#EAF2F7; letter-spacing:.08em; font-size:13px;}
+  .eng .cls{font-size:10px; letter-spacing:.12em;}
+  .eng .st{font-size:10px; letter-spacing:.14em; text-transform:uppercase;}
+  .st.pending{color:var(--amber);} .st.authorized,.st.flight{color:var(--cyan);}
+  .st.kill{color:var(--green);} .st.miss{color:var(--red);} .st.vetoed,.st.expired,.st.held{color:var(--dim);}
+  .eng .facts{display:flex; flex-wrap:wrap; gap:4px 14px; font-size:10px; color:#8DA0AC;}
+  .eng .facts b{color:var(--text); font-weight:400;}
+  .eng .why{
+    font-size:10px; color:var(--dim); border-top:1px dashed var(--line); padding-top:5px; line-height:1.5;
+  }
+  .eng .why .wt{color:#9FB2BE;}
+  .eng .actions{display:flex; gap:6px; margin-top:2px;}
+  .eng .actions button{padding:4px 10px; font-size:10px;}
+  button.auth{border-color:var(--green); color:var(--green);}
+  button.auth:hover{background:#0D2A1B;}
+  button.veto{border-color:var(--red); color:var(--red);}
+  button.veto:hover{background:#2A0D0D;}
+  .timerbar{height:3px; background:#1A222B; position:relative; overflow:hidden;}
+  .timerbar i{position:absolute; inset:0; background:var(--amber); transform-origin:left;}
+
+  #bottom{grid-area:bottom; display:grid; gap:10px; grid-template-columns: 1fr 1fr 1.4fr;}
+  @media (max-width: 940px){ #bottom{grid-template-columns:1fr;} }
+
+  #meshCanvas{width:100%; height:150px; display:block;}
+  #meshMeta{padding:6px 10px 10px; font-size:10px; color:var(--dim); letter-spacing:.06em; line-height:1.6;}
+  #meshMeta b{color:var(--cyan); font-weight:400;}
+
+  #detailBody{padding:10px; font-size:11px; line-height:1.7; min-height:150px; color:#9FB2BE;}
+  #detailBody .empty{color:var(--dim);}
+  #detailBody h4{color:#EAF2F7; font-size:12px; letter-spacing:.1em; margin-bottom:4px;}
+  #detailBody .prov{margin-top:6px; border-top:1px dashed var(--line); padding-top:6px;}
+  #detailBody .hash{color:var(--violet); word-break:break-all; font-size:10px;}
+  #detailBody .sens{color:var(--cyan);}
+  #detailBody .flag-ok{color:var(--green);} #detailBody .flag-bad{color:var(--red);}
+
+  #inv{display:flex; flex-direction:column; gap:6px; padding:10px;}
+  .invrow{display:flex; align-items:center; gap:8px; font-size:10px;}
+  .invrow .nm{width:150px; color:#9FB2BE; letter-spacing:.06em;}
+  .invbar{flex:1; height:8px; background:#141C24; border:1px solid var(--line); position:relative;}
+  .invbar i{position:absolute; inset:0; background:var(--cyan); transform-origin:left;}
+  .invrow .ct{width:52px; text-align:right; color:var(--text);}
+
+  #metrics{display:grid; grid-template-columns:repeat(3,1fr); gap:6px; padding:10px;}
+  .met{border:1px solid var(--line); background:var(--panel2); padding:6px 8px;}
+  .met .k{color:var(--dim); font-size:9px; letter-spacing:.14em; text-transform:uppercase;}
+  .met .v{font-size:16px; margin-top:2px; color:#EAF2F7;}
+  .met .v.g{color:var(--green);} .met .v.r{color:var(--red);} .met .v.a{color:var(--amber);} .met .v.c{color:var(--cyan);}
+
+  #cdrWrap{grid-column:3;}
+  @media (max-width:940px){ #cdrWrap{grid-column:auto;} }
+  #cdrLog{overflow-y:auto; max-height:300px; padding:8px 10px; font-size:10px; line-height:1.7;}
+  #cdrLog .e{border-bottom:1px dotted #16202A; padding:3px 0; color:#8DA0AC;}
+  #cdrLog .t{color:var(--dim);}
+  #cdrLog .h{color:var(--violet);}
+  #cdrLog .a-AUTH{color:var(--green);} #cdrLog .a-VETO{color:var(--red);}
+  #cdrLog .a-REC{color:var(--amber);} #cdrLog .a-SYS{color:var(--cyan);}
+  #cdrLog .a-KILL{color:var(--green);} #cdrLog .a-MISS{color:var(--red);}
+  #cdrLog .a-HOLD{color:var(--amber);} #cdrLog .a-PROV{color:var(--violet);}
+
+  footer{margin-top:10px; color:var(--dim); font-size:10px; letter-spacing:.08em; text-align:center; line-height:1.7;}
+  footer a{color:var(--cyan); text-decoration:none;}
+  @media (prefers-reduced-motion: reduce){
+    *{animation:none !important; transition:none !important;}
+  }
+</style>
+</head>
+<body>
+
+<div class="banner">Concept prototype v2.0 · Simulated data only · Not an operational system · No sensor or effector connectivity</div>
+
+<header class="top">
+  <div class="brand">
+    <h1>PEGASUS <span class="v">v2.0</span></h1>
+    <div class="sub">Integrated battle management · authority-gated autonomy</div>
+  </div>
+  <div class="spacer"></div>
+  <div class="statuscell"><span class="k">Posture</span><span class="val info" id="stPosture">HUMAN IN LOOP</span></div>
+  <div class="statuscell"><span class="k">Weapons</span><span class="val ok" id="stWeapons">FREE TO ENGAGE</span></div>
+  <div class="statuscell"><span class="k">C2 Mesh</span><span class="val ok" id="stMesh">NOMINAL</span></div>
+  <div class="statuscell"><span class="k">Comms</span><span class="val ok" id="stComms">CLEAR</span></div>
+  <div class="clockbox"><span id="clock">00:00:00</span><span class="lbl">SIM ELAPSED</span></div>
+</header>
+
+<div class="controls">
+  <div class="ctlgroup">
+    <span class="k">Scenario</span>
+    <select id="scenarioSel" aria-label="Scenario">
+      <option value="single">Single ballistic raid</option>
+      <option value="saturation">Saturation attack</option>
+      <option value="hgv">Hypersonic + decoys</option>
+      <option value="swarm">UAS swarm</option>
+    </select>
+    <button class="go" id="btnStart">Start</button>
+    <button id="btnReset">Reset</button>
+  </div>
+  <div class="ctlgroup">
+    <span class="k">Authority posture</span>
+    <button class="posture active" data-p="hitl">Human in loop</button>
+    <button class="posture" data-p="hotl">Human on loop</button>
+    <button class="posture" data-p="auto">Supervised autonomy</button>
+    <button class="hold" id="btnHold">Weapons Hold</button>
+  </div>
+  <div class="ctlgroup">
+    <span class="k">Red team injects</span>
+    <button class="inject" id="injNode">Kill C2 node</button>
+    <button class="inject" id="injJam">Jam comms</button>
+    <button class="inject" id="injSpoof">Inject spoof track</button>
+  </div>
+</div>
+
+<main class="grid">
+  <section class="panelbox" id="scopeWrap">
+    <div class="ph"><span>Tactical scope · recognized air picture</span><span class="tag" id="trackCount">0 TRACKS</span></div>
+    <div id="scopeCanvasBox"><canvas id="scope" width="900" height="620" role="img" aria-label="Simulated tactical scope"></canvas></div>
+    <div id="scopeLegend">
+      <span class="lg-bm"><b>◆</b> BALLISTIC</span>
+      <span class="lg-hgv"><b>◆</b> HYPERSONIC GLIDE</span>
+      <span class="lg-cm"><b>◆</b> CRUISE</span>
+      <span class="lg-uas"><b>◆</b> UAS</span>
+      <span class="lg-dec"><b>◇</b> SUSPECT / DECOY</span>
+      <span class="lg-int"><b>▲</b> INTERCEPTOR</span>
+      <span class="lg-ast"><b>■</b> DEFENDED ASSET</span>
+      <span>· CLICK A TRACK FOR PROVENANCE</span>
+    </div>
+  </section>
+
+  <section class="panelbox" id="queueWrap">
+    <div class="ph"><span>Engagement queue · authority gate</span><span class="tag" id="qCount">0 PENDING</span></div>
+    <div id="queueList"></div>
+  </section>
+
+  <section id="bottom">
+    <div class="panelbox">
+      <div class="ph"><span>HDRP C2 mesh</span><span class="tag" id="meshTag">ROTATION T-12s</span></div>
+      <canvas id="meshCanvas" width="420" height="150"></canvas>
+      <div id="meshMeta">Moving-target defense: mesh topology and session keys re-derive on rotation. Node loss triggers autonomous re-mesh. <b id="meshInfo">6/6 nodes · epoch 0</b></div>
+    </div>
+
+    <div class="panelbox">
+      <div class="ph"><span>Track detail · provenance</span><span class="tag">WEBPROOF SIM</span></div>
+      <div id="detailBody"><div class="empty">No track selected. Click a track on the scope.</div></div>
+      <div class="ph" style="border-top:1px solid var(--line);"><span>Interceptor inventory</span><span class="tag" id="doctrineTag">SHOOT-LOOK-SHOOT</span></div>
+      <div id="inv"></div>
+    </div>
+
+    <div class="panelbox" id="cdrWrap">
+      <div class="ph">
+        <span>Curation disclosure records · hash chained</span>
+        <button class="export" id="btnExport" style="padding:3px 8px;">Export JSON</button>
+      </div>
+      <div id="metrics"></div>
+      <div id="cdrLog"></div>
+    </div>
+  </section>
+</main>
+
+<footer>
+  PROJECT PEGASUS v2.0 · Concept demo of authority-gated autonomous battle management · HDRP moving-target defense · WebProof/CDR provenance · Cognitive Sovereignty oversight model<br>
+  All tracks, sensors, weapons, and outcomes are simulated in-browser. Lawrence J. Reilly Jr. · REM Technologies
+</footer>
+
+<script>
+/* ====================== PROJECT PEGASUS v2.0 SIM ====================== */
+"use strict";
+
+/* ---------- utilities ---------- */
+const $ = id => document.getElementById(id);
+const rnd = (a,b) => a + Math.random()*(b-a);
+const pick = arr => arr[Math.floor(Math.random()*arr.length)];
+const clamp = (v,a,b) => Math.max(a,Math.min(b,v));
+const pad = n => String(Math.floor(n)).padStart(2,"0");
+
+/* tiny FNV-1a rolling hash for the CDR chain (simulation of tamper evidence) */
+function fnv(str){
+  let h = 0x811c9dc5;
+  for(let i=0;i<str.length;i++){ h ^= str.charCodeAt(i); h = Math.imul(h, 0x01000193); }
+  return (h>>>0).toString(16).padStart(8,"0");
+}
+
+/* ---------- static config ---------- */
+const CLASSES = {
+  BM:  {name:"BALLISTIC",       color:"#FF4C4C", speed:[2.9,3.7], value:10, maneuver:0,    conf:[0.86,0.97]},
+  HGV: {name:"HYPERSONIC GLIDE",color:"#FF8A5C", speed:[2.6,3.3], value:10, maneuver:1.4,  conf:[0.62,0.82]},
+  CM:  {name:"CRUISE",          color:"#FFC46B", speed:[1.5,2.1], value:6,  maneuver:0.5,  conf:[0.80,0.94]},
+  UAS: {name:"UAS",             color:"#E0E084", speed:[1.0,1.5], value:3,  maneuver:0.8,  conf:[0.72,0.92]},
+  DEC: {name:"SUSPECT",         color:"#B08CFF", speed:[2.9,3.5], value:0,  maneuver:0,    conf:[0.30,0.55]}
+};
+const TIERS = [
+  {id:"UPPER", name:"Upper-tier (exo)",  max:8,  pk:{BM:0.85,HGV:0.35,CM:0,   UAS:0,   DEC:0.8}, minR:180, speed:6.0},
+  {id:"MID",   name:"Mid-tier (endo)",   max:12, pk:{BM:0.75,HGV:0.55,CM:0.55,UAS:0.3, DEC:0.7}, minR:60,  speed:4.5},
+  {id:"POINT", name:"Point defense",     max:24, pk:{BM:0.35,HGV:0.25,CM:0.82,UAS:0.92,DEC:0.5}, minR:0,   speed:3.2}
+];
+const SENSORS = ["OPIR-SAT-1","OPIR-SAT-2","AN/SPY-SIM","AN/TPY-SIM","OTH-RADAR-A","EO/IR-POD-3","ESM-NODE-7"];
+const SCENARIOS = {
+  single:     {label:"SINGLE BALLISTIC RAID",  spawns:[[1,"BM"],[9,"BM"],[22,"CM"]]},
+  saturation: {label:"SATURATION ATTACK",      spawns:[[1,"BM"],[3,"BM"],[5,"CM"],[7,"BM"],[9,"CM"],[11,"BM"],[13,"HGV"],[15,"BM"],[18,"CM"],[21,"BM"],[24,"BM"]]},
+  hgv:        {label:"HYPERSONIC + DECOYS",    spawns:[[1,"HGV"],[4,"DEC"],[6,"DEC"],[10,"HGV"],[13,"DEC"],[17,"BM"],[20,"HGV"]]},
+  swarm:      {label:"UAS SWARM",              spawns:[[1,"UAS"],[2,"UAS"],[3,"UAS"],[4,"UAS"],[5,"UAS"],[6,"UAS"],[8,"UAS"],[9,"UAS"],[10,"UAS"],[12,"CM"],[14,"UAS"],[15,"UAS"]]}
+};
+const POSTURES = {
+  hitl:{label:"HUMAN IN LOOP",  window:null, note:"Operator must authorize every shot"},
+  hotl:{label:"HUMAN ON LOOP",  window:8,    note:"Auto-authorizes in 8s unless vetoed"},
+  auto:{label:"SUP. AUTONOMY",  window:3,    note:"Auto-authorizes in 3s unless vetoed"}
+};
+const MAXR = 400;            /* km, scope edge */
+const ASSETS = [
+  {id:"ALPHA", name:"C2 HQ",       ang:0,            r:0,  value:10},
+  {id:"BRAVO", name:"AIRFIELD",    ang:Math.PI*0.75, r:70, value:8},
+  {id:"CHARLIE",name:"PORT FAC",   ang:-Math.PI*0.4, r:90, value:7}
+];
+
+/* ---------- state ---------- */
+let S = null;
+function freshState(){
+  return {
+    running:false, t:0, spawnIdx:0, scenario:"single",
+    posture:"hitl", hold:false,
+    tracks:[], engs:[], missiles:[], booms:[],
+    inv: TIERS.map(t=>({id:t.id, left:t.max})),
+    mesh:{nodes:6, alive:[1,1,1,1,1,1], epoch:0, next:12, healing:0},
+    comms:{jammed:0},
+    log:[], chain:"GENESIS",
+    met:{kills:0, leaks:0, expended:0, vetoes:0, overrides:0, latSum:0, latN:0, provHolds:0},
+    seq:{trk:100, eng:0},
+    selected:null,
+    sweep:0
+  };
+}
+
+/* ---------- CDR log ---------- */
+function cdr(act, msg){
+  const t = S.t;
+  S.chain = fnv(S.chain + "|" + act + "|" + msg + "|" + t.toFixed(2));
+  const e = {t, act, msg, hash:S.chain};
+  S.log.push(e);
+  const div = document.createElement("div");
+  div.className = "e";
+  div.innerHTML = `<span class="t">[${fmtT(t)}]</span> <span class="a-${act}">${act}</span> ${esc(msg)} <span class="h">#${e.hash}</span>`;
+  const box = $("cdrLog");
+  box.prepend(div);
+  while(box.children.length > 120) box.removeChild(box.lastChild);
+}
+function esc(s){ return s.replace(/[<>&]/g, c=>({"<":"&lt;",">":"&gt;","&":"&amp;"}[c])); }
+function fmtT(t){ return pad(t/3600)+":"+pad((t/60)%60)+":"+pad(t%60); }
+
+/* ---------- track lifecycle ---------- */
+function spawnTrack(cls){
+  const C = CLASSES[cls];
+  const asset = cls==="DEC" ? ASSETS[0] : pick(ASSETS);
+  const id = (cls==="DEC"?"UKN-":"TRK-") + (S.seq.trk++);
+  const nSens = cls==="DEC" ? 1 : 2 + Math.floor(Math.random()*3);
+  const sens = [];
+  const pool = SENSORS.slice();
+  for(let i=0;i<nSens;i++){ sens.push(pool.splice(Math.floor(Math.random()*pool.length),1)[0]); }
+  const trk = {
+    id, cls, color:C.color,
+    ang: rnd(-Math.PI, Math.PI),
+    r: MAXR * rnd(0.92, 1.0),
+    speed: rnd(C.speed[0], C.speed[1]),   /* km per sim-second, time-compressed */
+    asset, conf: rnd(C.conf[0], C.conf[1]),
+    sensors: sens,
+    prov: fnv(id + sens.join(",")),
+    spoofed:false, phase: rnd(0,6.28),
+    status:"inbound", engId:null
+  };
+  S.tracks.push(trk);
+  cdr("SYS", `New track ${id} · ${C.name} · brg ${brg(trk.ang)} · inbound ${trk.asset.id}`);
+  return trk;
+}
+function spawnSpoof(){
+  const trk = spawnTrack("BM");
+  trk.id = "TRK-" + (S.seq.trk++) + "*";
+  trk.spoofed = true;
+  trk.sensors = [pick(SENSORS)];
+  trk.conf = rnd(0.25,0.45);
+  cdr("PROV", `Provenance mismatch on ${trk.id}: single-source report, chain verify FAIL`);
+}
+function brg(ang){
+  let d = Math.round((ang*180/Math.PI + 90 + 360) % 360);
+  return String(d).padStart(3,"0") + "°";
+}
+
+/* ---------- TEWA: threat evaluation & weapon assignment ---------- */
+function tti(trk){ return trk.r / trk.speed; }  /* sim seconds to impact */
+
+function tewa(){
+  for(const trk of S.tracks){
+    if(trk.status!=="inbound" || trk.engId) continue;
+    if(trk.vetoUntil && S.t < trk.vetoUntil) continue;
+    if(tti(trk) < 6) continue;
+    /* provenance / discrimination gate */
+    if(trk.spoofed || (trk.cls==="DEC" && trk.conf < 0.5)){
+      if(!trk.provHeld){
+        trk.provHeld = true;
+        S.met.provHolds++;
+        cdr("PROV", `${trk.id} held from queue: provenance/discrimination check failed (conf ${(trk.conf*100)|0}%)`);
+      }
+      continue;
+    }
+    /* choose tier: highest-Pk tier with inventory and range fit */
+    let best=null, bestPk=0;
+    for(let i=0;i<TIERS.length;i++){
+      const T=TIERS[i], inv=S.inv[i];
+      if(inv.left<=0) continue;
+      if(trk.r < T.minR) continue;
+      const pk = T.pk[trk.cls]||0;
+      if(pk > bestPk){ bestPk=pk; best=i; }
+    }
+    if(best===null) continue;
+    const T = TIERS[best];
+    const score = threatScore(trk);
+    const e = {
+      id:"ENG-"+String(++S.seq.eng).padStart(3,"0"),
+      trk, tier:best, pk:bestPk, score,
+      status:"pending", born:S.t, deadline:null, shots:0,
+      why: rationale(trk, T, bestPk, score)
+    };
+    const P = POSTURES[S.posture];
+    if(P.window!==null) e.deadline = S.t + P.window * (S.comms.jammed>0 ? 1.8 : 1);
+    trk.engId = e.id;
+    S.engs.push(e);
+    cdr("REC", `${e.id}: engage ${trk.id} w/ ${T.id} · Pk ${(bestPk*100)|0}% · score ${score.toFixed(1)} · TTI ${Math.ceil(tti(trk))}s`);
+    renderQueue();
+  }
+}
+function threatScore(trk){
+  const C = CLASSES[trk.cls];
+  const timeFac = clamp(120/Math.max(tti(trk),1), 0, 6);
+  return C.value*0.6 + trk.asset.value*0.25 + timeFac + trk.conf*1.5;
+}
+function rationale(trk, T, pk, score){
+  const C = CLASSES[trk.cls];
+  const invIdx = TIERS.indexOf(T);
+  const inv = S.inv[invIdx];
+  const parts = [
+    `<span class="wt">CLASS</span> ${C.name} (wt ${C.value})`,
+    `<span class="wt">ASSET</span> ${trk.asset.id} (val ${trk.asset.value})`,
+    `<span class="wt">TTI</span> ${Math.ceil(tti(trk))}s`,
+    `<span class="wt">CONF</span> ${(trk.conf*100)|0}%`,
+    `<span class="wt">TIER</span> ${T.id} — best Pk ${(pk*100)|0}% · ${inv.left} rds left`
+  ];
+  if(inv.left<=3) parts.push(`<span class="wt">NOTE</span> inventory conservation advisory`);
+  if(trk.cls==="HGV") parts.push(`<span class="wt">NOTE</span> maneuvering target · SLS doctrine recommended`);
+  return parts.join(" · ");
+}
+
+/* ---------- authority gate ---------- */
+function authorize(e, by){
+  if(e.status!=="pending") return;
+  if(S.hold){ cdr("HOLD", `${e.id} authorization blocked: WEAPONS HOLD in effect`); return; }
+  const invIdx = e.tier, inv = S.inv[invIdx];
+  if(inv.left<=0){ e.status="expired"; cdr("SYS", `${e.id} cancelled: ${TIERS[invIdx].id} magazine empty`); renderQueue(); return; }
+  inv.left--; S.met.expended++;
+  e.status="flight"; e.shots++;
+  S.met.latSum += (S.t - e.born); S.met.latN++;
+  const T = TIERS[invIdx];
+  S.missiles.push({eng:e, trk:e.trk, r:8, ang:e.trk.ang, speed:T.speed});
+  cdr(by==="OP"?"AUTH":"AUTH", `${e.id} authorized (${by==="OP"?"operator":"posture window"}) · ${T.id} away · shot ${e.shots}`);
+  renderQueue(); renderInv(); renderMetrics();
+}
+function veto(e){
+  if(e.status!=="pending") return;
+  e.status="vetoed"; S.met.vetoes++;
+  e.trk.engId=null;  /* allow later re-evaluation if it keeps closing */
+  e.trk.vetoUntil = S.t + 20;
+  cdr("VETO", `${e.id} vetoed by operator · ${e.trk.id} released from queue`);
+  renderQueue(); renderMetrics();
+}
+
+/* ---------- engagement resolution ---------- */
+function resolveIntercept(m){
+  const e = m.eng, trk = m.trk;
+  const roll = Math.random();
+  S.booms.push({ang:trk.ang, r:trk.r, t:0, kill: roll < e.pk});
+  if(roll < e.pk){
+    e.status="kill"; trk.status="killed"; S.met.kills++;
+    cdr("KILL", `${e.id}: ${trk.id} intercept CONFIRMED at ${Math.round(trk.r)}km`);
+  } else {
+    cdr("MISS", `${e.id}: ${trk.id} intercept FAILED (roll)`);
+    /* shoot-look-shoot: re-queue through the gate */
+    if(e.shots < 2 && tti(trk) > 12){
+      e.status="pending"; e.born=S.t;
+      const P = POSTURES[S.posture];
+      e.deadline = P.window!==null ? S.t + P.window*(S.comms.jammed>0?1.8:1) : null;
+      e.why = rationale(trk, TIERS[e.tier], e.pk, e.score) + ` · <span class="wt">SLS</span> re-engage after miss`;
+      cdr("REC", `${e.id}: SLS re-engagement queued for ${trk.id} — returning to authority gate`);
+    } else {
+      e.status="miss"; trk.engId=null;
+    }
+  }
+  renderQueue(); renderMetrics();
+}
+
+/* ---------- injects ---------- */
+function injNode(){
+  const aliveIdx = S.mesh.alive.map((a,i)=>a?i:-1).filter(i=>i>=0);
+  if(aliveIdx.length<=2){ cdr("SYS","Node kill inject refused: minimum mesh"); return; }
+  const i = pick(aliveIdx);
+  S.mesh.alive[i]=0; S.mesh.healing = 3;
+  $("stMesh").textContent="DEGRADED"; $("stMesh").className="val warn";
+  cdr("SYS", `RED TEAM: C2 node N${i+1} lost · HDRP re-mesh initiated`);
+}
+function injJam(){
+  S.comms.jammed = 20;
+  $("stComms").textContent="JAMMED"; $("stComms").className="val bad";
+  cdr("SYS", "RED TEAM: comms jamming detected · decision windows extended · mesh rotation accelerated");
+}
+function injSpoofBtn(){ spawnSpoof(); }
+
+/* ---------- simulation step ---------- */
+function step(dt){
+  S.t += dt;
+  S.sweep = (S.sweep + dt*1.1) % (Math.PI*2);
+
+  /* scheduled spawns */
+  const sc = SCENARIOS[S.scenario];
+  while(S.spawnIdx < sc.spawns.length && sc.spawns[S.spawnIdx][0] <= S.t){
+    spawnTrack(sc.spawns[S.spawnIdx][1]); S.spawnIdx++;
+  }
+
+  /* tracks move */
+  for(const trk of S.tracks){
+    if(trk.status!=="inbound") continue;
+    trk.r -= trk.speed*dt;
+    const C = CLASSES[trk.cls];
+    if(C.maneuver) trk.ang += Math.sin(S.t*1.3 + trk.phase)*C.maneuver*0.004;
+    if(trk.vetoUntil && S.t > trk.vetoUntil){ trk.vetoUntil = null; }
+    if(trk.r <= 6){
+      trk.status="leaked";
+      if(trk.cls!=="DEC" && !trk.spoofed){ S.met.leaks++; cdr("MISS", `${trk.id} LEAKER: reached ${trk.asset.id} defended zone`); }
+      else { cdr("SYS", `${trk.id} (suspect) faded at terminal range — no impact, discrimination upheld`); }
+      renderMetrics();
+    }
+  }
+
+  /* TEWA every ~0.5s */
+  if(!S._tewaAcc) S._tewaAcc=0;
+  S._tewaAcc += dt;
+  if(S._tewaAcc > 0.5){ S._tewaAcc=0; tewa(); }
+
+  /* authority windows */
+  for(const e of S.engs){
+    if(e.status!=="pending") continue;
+    if(S.hold) continue;
+    if(e.deadline!==null && S.t >= e.deadline){ authorize(e, "AUTOWIN"); }
+    if(tti(e.trk) < 4 && e.status==="pending"){ /* out of time */
+      e.status="expired"; e.trk.engId=null;
+      cdr("SYS", `${e.id} window expired: ${e.trk.id} inside minimum engagement range`);
+      renderQueue();
+    }
+  }
+
+  /* missiles fly */
+  for(let i=S.missiles.length-1;i>=0;i--){
+    const m=S.missiles[i];
+    if(m.trk.status!=="inbound"){ S.missiles.splice(i,1); if(m.eng.status==="flight"){ m.eng.status="expired"; renderQueue(); } continue; }
+    m.ang = m.trk.ang;
+    m.r += m.speed*dt;
+    if(m.r >= m.trk.r){ S.missiles.splice(i,1); resolveIntercept(m); }
+  }
+
+  /* booms decay */
+  for(let i=S.booms.length-1;i>=0;i--){ S.booms[i].t += dt; if(S.booms[i].t>1.6) S.booms.splice(i,1); }
+
+  /* mesh rotation + healing + comms recovery */
+  S.mesh.next -= dt * (S.comms.jammed>0 ? 2 : 1);
+  if(S.mesh.next<=0){ S.mesh.epoch++; S.mesh.next=12; cdr("SYS", `HDRP rotation: mesh epoch ${S.mesh.epoch} · topology + keys re-derived`); }
+  if(S.mesh.healing>0){
+    S.mesh.healing -= dt;
+    if(S.mesh.healing<=0){
+      $("stMesh").textContent="RE-MESHED"; $("stMesh").className="val ok";
+      cdr("SYS","HDRP re-mesh complete: routes converged around lost node");
+    }
+  }
+  if(S.comms.jammed>0){
+    S.comms.jammed -= dt;
+    if(S.comms.jammed<=0){ $("stComms").textContent="CLEAR"; $("stComms").className="val ok"; cdr("SYS","Comms restored: frequency-hop plan effective"); }
+  }
+
+  /* end-of-scenario detection */
+  if(S.spawnIdx>=sc.spawns.length && S.tracks.every(t=>t.status!=="inbound") && S.missiles.length===0 && S.running){
+    S.running=false;
+    cdr("SYS", `Scenario complete · ${S.met.kills} kills · ${S.met.leaks} leakers · AAR available via CDR export`);
+    $("btnStart").textContent="Start";
+  }
+}
+
+/* ---------- rendering: scope ---------- */
+const scope = $("scope"), sctx = scope.getContext("2d");
+function scopeXY(ang, r, cx, cy, scale){ return [cx + Math.cos(ang)*r*scale, cy + Math.sin(ang)*r*scale]; }
+function drawScope(){
+  const w=scope.width, h=scope.height, cx=w/2, cy=h/2;
+  const scale = (Math.min(w,h)/2 - 24)/MAXR;
+  sctx.clearRect(0,0,w,h);
+
+  /* range rings + engagement layers */
+  const layers=[{r:MAXR,c:"#16222C",label:"400 KM · SURVEILLANCE"},{r:280,c:"#183041",label:"280 · UPPER TIER"},{r:150,c:"#1B2C24",label:"150 · MID TIER"},{r:60,c:"#2E2413",label:"60 · POINT DEFENSE"}];
+  for(const L of layers){
+    sctx.beginPath(); sctx.arc(cx,cy,L.r*scale,0,Math.PI*2);
+    sctx.strokeStyle=L.c; sctx.lineWidth=1; sctx.stroke();
+    sctx.fillStyle="#3D4C57"; sctx.font="9px monospace";
+    sctx.fillText(L.label, cx+6, cy - L.r*scale + 12);
+  }
+  /* bearing spokes */
+  sctx.strokeStyle="#121B23";
+  for(let a=0;a<12;a++){
+    sctx.beginPath(); sctx.moveTo(cx,cy);
+    const [x,y]=scopeXY(a*Math.PI/6, MAXR, cx, cy, scale);
+    sctx.lineTo(x,y); sctx.stroke();
+  }
+  /* sweep */
+  sctx.save();
+  sctx.beginPath(); sctx.moveTo(cx,cy);
+  sctx.arc(cx,cy,MAXR*scale, S.sweep-0.5, S.sweep);
+  sctx.closePath();
+  sctx.fillStyle="rgba(53,196,232,0.05)"; sctx.fill();
+  sctx.beginPath(); sctx.moveTo(cx,cy);
+  const [sx,sy]=scopeXY(S.sweep, MAXR, cx,cy,scale);
+  sctx.lineTo(sx,sy); sctx.strokeStyle="rgba(53,196,232,0.35)"; sctx.stroke();
+  sctx.restore();
+
+  /* defended assets */
+  for(const a of ASSETS){
+    const [x,y]=scopeXY(a.ang,a.r,cx,cy,scale);
+    sctx.fillStyle="#3DDC84";
+    sctx.fillRect(x-4,y-4,8,8);
+    sctx.fillStyle="#5E707D"; sctx.font="9px monospace";
+    sctx.fillText(a.id+" · "+a.name, x+8, y+3);
+  }
+
+  /* tracks */
+  for(const trk of S.tracks){
+    if(trk.status==="killed"||trk.status==="leaked") continue;
+    const [x,y]=scopeXY(trk.ang,trk.r,cx,cy,scale);
+    trk._x=x; trk._y=y;
+    const sel = S.selected===trk;
+    sctx.save();
+    sctx.translate(x,y); sctx.rotate(Math.PI/4);
+    const hollow = trk.spoofed || trk.cls==="DEC";
+    sctx.strokeStyle=trk.color; sctx.fillStyle=trk.color; sctx.lineWidth= sel?2:1.2;
+    if(hollow){ sctx.strokeRect(-4.5,-4.5,9,9); } else { sctx.fillRect(-4.5,-4.5,9,9); }
+    sctx.restore();
+    if(sel){
+      sctx.beginPath(); sctx.arc(x,y,11,0,Math.PI*2); sctx.strokeStyle="#EAF2F7"; sctx.setLineDash([3,3]); sctx.stroke(); sctx.setLineDash([]);
+    }
+    /* velocity leader */
+    const [lx,ly]=scopeXY(trk.ang, Math.max(trk.r-18,0), cx,cy,scale);
+    sctx.beginPath(); sctx.moveTo(x,y); sctx.lineTo(lx,ly);
+    sctx.strokeStyle=trk.color; sctx.globalAlpha=0.5; sctx.stroke(); sctx.globalAlpha=1;
+    sctx.fillStyle="#8DA0AC"; sctx.font="9px monospace";
+    sctx.fillText(trk.id, x+8, y-6);
+    if(trk.engId){ sctx.fillStyle="#FFB020"; sctx.fillText("◦GATE", x+8, y+5); }
+  }
+
+  /* interceptors */
+  for(const m of S.missiles){
+    const [x,y]=scopeXY(m.ang,m.r,cx,cy,scale);
+    sctx.save(); sctx.translate(x,y); sctx.rotate(m.ang+Math.PI/2);
+    sctx.beginPath(); sctx.moveTo(0,-5); sctx.lineTo(4,4); sctx.lineTo(-4,4); sctx.closePath();
+    sctx.fillStyle="#35C4E8"; sctx.fill(); sctx.restore();
+  }
+
+  /* intercept flashes */
+  for(const b of S.booms){
+    const [x,y]=scopeXY(b.ang,b.r,cx,cy,scale);
+    const rr = b.t*22;
+    sctx.beginPath(); sctx.arc(x,y,rr,0,Math.PI*2);
+    sctx.strokeStyle = b.kill ? `rgba(61,220,132,${1-b.t/1.6})` : `rgba(255,76,76,${1-b.t/1.6})`;
+    sctx.lineWidth=2; sctx.stroke();
+  }
+
+  const live = S.tracks.filter(t=>t.status==="inbound").length;
+  $("trackCount").textContent = live + " TRACKS";
+}
+
+/* click-to-select on scope */
+scope.addEventListener("click", ev=>{
+  const rect = scope.getBoundingClientRect();
+  const x = (ev.clientX-rect.left) * (scope.width/rect.width);
+  const y = (ev.clientY-rect.top) * (scope.height/rect.height);
+  let best=null, bd=18;
+  for(const trk of S.tracks){
+    if(trk.status!=="inbound" || trk._x===undefined) continue;
+    const d = Math.hypot(trk._x-x, trk._y-y);
+    if(d<bd){ bd=d; best=trk; }
+  }
+  S.selected = best;
+  renderDetail();
+});
+
+/* ---------- rendering: mesh ---------- */
+const mc = $("meshCanvas"), mctx = mc.getContext("2d");
+function drawMesh(){
+  const w=mc.width,h=mc.height;
+  mctx.clearRect(0,0,w,h);
+  const n=S.mesh.nodes, pts=[];
+  for(let i=0;i<n;i++){
+    const a = (i/n)*Math.PI*2 + S.mesh.epoch*0.5;
+    pts.push([w/2 + Math.cos(a)*(w/2-30), h/2 + Math.sin(a)*(h/2-22), S.mesh.alive[i]]);
+  }
+  for(let i=0;i<n;i++) for(let j=i+1;j<n;j++){
+    if(!pts[i][2]||!pts[j][2]) continue;
+    if((i+j+S.mesh.epoch)%3===0) continue; /* topology changes with epoch */
+    mctx.beginPath(); mctx.moveTo(pts[i][0],pts[i][1]); mctx.lineTo(pts[j][0],pts[j][1]);
+    mctx.strokeStyle="rgba(53,196,232,0.25)"; mctx.stroke();
+  }
+  pts.forEach((p,i)=>{
+    mctx.beginPath(); mctx.arc(p[0],p[1],5,0,Math.PI*2);
+    mctx.fillStyle = p[2] ? "#35C4E8" : "#42525E";
+    mctx.fill();
+    if(!p[2]){ mctx.beginPath(); mctx.moveTo(p[0]-4,p[1]-4); mctx.lineTo(p[0]+4,p[1]+4);
+      mctx.moveTo(p[0]+4,p[1]-4); mctx.lineTo(p[0]-4,p[1]+4); mctx.strokeStyle="#FF4C4C"; mctx.stroke(); }
+    mctx.fillStyle="#5E707D"; mctx.font="8px monospace"; mctx.fillText("N"+(i+1), p[0]+7, p[1]+3);
+  });
+  $("meshTag").textContent = "ROTATION T-" + Math.ceil(S.mesh.next) + "s";
+  const alive = S.mesh.alive.filter(Boolean).length;
+  $("meshInfo").textContent = `${alive}/${S.mesh.nodes} nodes · epoch ${S.mesh.epoch}` + (S.comms.jammed>0 ? " · JAM: rotation 2x" : "");
+}
+
+/* ---------- rendering: queue ---------- */
+function renderQueue(){
+  const box=$("queueList");
+  box.innerHTML="";
+  const engs = S.engs.slice().reverse();
+  let pending=0;
+  for(const e of engs){
+    if(e.status==="pending") pending++;
+    const d=document.createElement("div");
+    d.className="eng "+e.status;
+    const trk=e.trk, T=TIERS[e.tier];
+    let timer="";
+    if(e.status==="pending" && e.deadline!==null){
+      const total=POSTURES[S.posture].window*(S.comms.jammed>0?1.8:1);
+      const frac=clamp((e.deadline-S.t)/total,0,1);
+      timer=`<div class="timerbar" data-eng="${e.id}"><i style="transform:scaleX(${frac.toFixed(3)})"></i></div>`;
+    }
+    const stLabel = e.status==="pending" && S.hold ? "held" : e.status;
+    d.innerHTML = `
+      <div class="row1">
+        <span class="tid">${e.id} → ${trk.id}</span>
+        <span class="cls" style="color:${trk.color}">${CLASSES[trk.cls].name}</span>
+        <span class="st ${stLabel}">${stLabel.toUpperCase()}</span>
+      </div>
+      <div class="facts">
+        <span>TIER <b>${T.id}</b></span><span>PK <b>${(e.pk*100)|0}%</b></span>
+        <span>TTI <b data-tti="${e.id}">${trk.status==="inbound"?Math.ceil(tti(trk))+"s":"—"}</b></span>
+        <span>SCORE <b>${e.score.toFixed(1)}</b></span><span>SHOT <b>${e.shots}</b></span>
+      </div>
+      ${timer}
+      <div class="why">${e.why}</div>`;
+    if(e.status==="pending"){
+      const act=document.createElement("div"); act.className="actions";
+      const ba=document.createElement("button"); ba.className="auth"; ba.textContent="Authorize";
+      ba.onclick=()=>authorize(e,"OP");
+      const bv=document.createElement("button"); bv.className="veto"; bv.textContent="Veto";
+      bv.onclick=()=>veto(e);
+      act.append(ba,bv); d.append(act);
+    }
+    box.append(d);
+  }
+  if(engs.length===0){
+    box.innerHTML = `<div class="eng" style="border-left:3px solid var(--line); color:var(--dim);">No recommendations. TEWA queues engagements here; nothing fires without passing the authority gate.</div>`;
+  }
+  $("qCount").textContent = pending + " PENDING";
+}
+
+/* ---------- rendering: detail / inventory / metrics ---------- */
+function renderDetail(){
+  const b=$("detailBody");
+  const trk=S.selected;
+  if(!trk || trk.status!=="inbound"){ b.innerHTML=`<div class="empty">No track selected. Click a track on the scope.</div>`; return; }
+  const C=CLASSES[trk.cls];
+  const provOK = !trk.spoofed && trk.sensors.length>=2;
+  b.innerHTML = `
+    <h4>${trk.id} · <span style="color:${trk.color}">${C.name}</span></h4>
+    BRG ${brg(trk.ang)} · RNG ${Math.round(trk.r)} KM · TTI ${Math.ceil(tti(trk))}s<br>
+    TARGETING <span class="sens">${trk.asset.id} — ${trk.asset.name}</span> · CONF ${(trk.conf*100)|0}%
+    <div class="prov">
+      FUSED SOURCES: <span class="sens">${trk.sensors.join(" · ")}</span><br>
+      PROVENANCE CHAIN: <span class="hash">wp:${trk.prov}${provOK?fnv(trk.prov):"########"}</span><br>
+      CHAIN VERIFY: ${provOK
+        ? '<span class="flag-ok">PASS — multi-source, signatures consistent</span>'
+        : '<span class="flag-bad">FAIL — single-source or signature mismatch · engagement withheld</span>'}
+    </div>`;
+}
+function renderInv(){
+  const b=$("inv"); b.innerHTML="";
+  TIERS.forEach((T,i)=>{
+    const inv=S.inv[i], frac=inv.left/T.max;
+    const row=document.createElement("div"); row.className="invrow";
+    row.innerHTML=`<span class="nm">${T.name}</span>
+      <span class="invbar"><i style="transform:scaleX(${frac});${frac<0.25?"background:var(--red)":frac<0.5?"background:var(--amber)":""}"></i></span>
+      <span class="ct">${inv.left}/${T.max}</span>`;
+    b.append(row);
+  });
+}
+function renderMetrics(){
+  const m=S.met;
+  const lat = m.latN ? (m.latSum/m.latN).toFixed(1)+"s" : "—";
+  $("metrics").innerHTML = `
+    <div class="met"><div class="k">Intercepts</div><div class="v g">${m.kills}</div></div>
+    <div class="met"><div class="k">Leakers</div><div class="v r">${m.leaks}</div></div>
+    <div class="met"><div class="k">Rds expended</div><div class="v c">${m.expended}</div></div>
+    <div class="met"><div class="k">Vetoes</div><div class="v a">${m.vetoes}</div></div>
+    <div class="met"><div class="k">Prov. holds</div><div class="v" style="color:var(--violet)">${m.provHolds}</div></div>
+    <div class="met"><div class="k">Avg decision</div><div class="v">${lat}</div></div>`;
+}
+
+/* ---------- controls ---------- */
+document.querySelectorAll("button.posture").forEach(btn=>{
+  btn.addEventListener("click", ()=>{
+    document.querySelectorAll("button.posture").forEach(b=>b.classList.remove("active"));
+    btn.classList.add("active");
+    S.posture = btn.dataset.p;
+    const P=POSTURES[S.posture];
+    $("stPosture").textContent = P.label;
+    /* re-base pending windows under new posture */
+    for(const e of S.engs){ if(e.status==="pending"){ e.deadline = P.window!==null ? S.t + P.window : null; } }
+    cdr("SYS", `Posture changed to ${P.label}: ${P.note}. Veto + Weapons Hold remain live in all modes.`);
+    renderQueue();
+  });
+});
+$("btnHold").addEventListener("click", ()=>{
+  S.hold=!S.hold;
+  $("btnHold").classList.toggle("active", S.hold);
+  $("stWeapons").textContent = S.hold ? "WEAPONS HOLD" : "FREE TO ENGAGE";
+  $("stWeapons").className = "val " + (S.hold?"bad":"ok");
+  cdr(S.hold?"HOLD":"SYS", S.hold ? "MASTER WEAPONS HOLD set by operator: all authorizations blocked" : "Weapons Hold released by operator");
+  renderQueue();
+});
+$("btnStart").addEventListener("click", ()=>{
+  if(S.running){ S.running=false; $("btnStart").textContent="Resume"; cdr("SYS","Simulation paused by operator"); }
+  else{
+    if(S.t===0){ S.scenario=$("scenarioSel").value; cdr("SYS", `Scenario start: ${SCENARIOS[S.scenario].label} · posture ${POSTURES[S.posture].label}`); }
+    S.running=true; $("btnStart").textContent="Pause";
+  }
+});
+$("btnReset").addEventListener("click", ()=>{ init(); });
+$("injNode").addEventListener("click", injNode);
+$("injJam").addEventListener("click", injJam);
+$("injSpoof").addEventListener("click", injSpoofBtn);
+$("btnExport").addEventListener("click", ()=>{
+  const data = {
+    system:"PROJECT PEGASUS v2.0 (concept demo, simulated data)",
+    exported_at:new Date().toISOString(),
+    scenario:S.scenario, posture:S.posture,
+    metrics:S.met, chain_head:S.chain,
+    records:S.log
+  };
+  const blob = new Blob([JSON.stringify(data,null,2)],{type:"application/json"});
+  const a=document.createElement("a");
+  a.href=URL.createObjectURL(blob);
+  a.download="pegasus-cdr-log.json";
+  a.click(); URL.revokeObjectURL(a.href);
+  cdr("SYS","CDR log exported: hash chain head #"+S.chain);
+});
+
+/* ---------- main loop ---------- */
+let last=performance.now();
+function frame(now){
+  const dt = Math.min((now-last)/1000, 0.1);
+  last=now;
+  if(S.running) step(dt);
+  drawScope(); drawMesh();
+  $("clock").textContent = fmtT(S.t);
+  /* keep pending timers + TTI fresh without rebuilding DOM (preserves button clicks) */
+  if(S.running){
+    for(const e of S.engs){
+      if(e.status==="pending" && e.deadline!==null){
+        const bar=document.querySelector(`.timerbar[data-eng="${e.id}"] i`);
+        if(bar){
+          const total=POSTURES[S.posture].window*(S.comms.jammed>0?1.8:1);
+          bar.style.transform="scaleX("+clamp((e.deadline-S.t)/total,0,1).toFixed(3)+")";
+        }
+      }
+      if(e.status==="pending"||e.status==="flight"){
+        const tt=document.querySelector(`[data-tti="${e.id}"]`);
+        if(tt && e.trk.status==="inbound") tt.textContent=Math.ceil(tti(e.trk))+"s";
+      }
+    }
+  }
+  requestAnimationFrame(frame);
+}
+
+/* ---------- init ---------- */
+function init(){
+  S = freshState();
+  $("cdrLog").innerHTML="";
+  $("btnStart").textContent="Start";
+  $("btnHold").classList.remove("active");
+  $("stWeapons").textContent="FREE TO ENGAGE"; $("stWeapons").className="val ok";
+  $("stMesh").textContent="NOMINAL"; $("stMesh").className="val ok";
+  $("stComms").textContent="CLEAR"; $("stComms").className="val ok";
+  const activeP = document.querySelector("button.posture.active");
+  S.posture = activeP ? activeP.dataset.p : "hitl";
+  $("stPosture").textContent = POSTURES[S.posture].label;
+  renderQueue(); renderInv(); renderMetrics(); renderDetail();
+  cdr("SYS","PEGASUS v2.0 initialized · all data simulated · authority gate armed");
+}
+init();
+requestAnimationFrame(frame);
+
+</script>
+</body>
+</html>
